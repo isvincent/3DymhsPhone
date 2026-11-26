@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="55%" stop-color="#0369a1"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+    <linearGradient id="roof" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f97316"/>
+      <stop offset="100%" stop-color="#c2410c"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- 微縮草地底座 -->
+  <ellipse cx="256" cy="378" rx="176" ry="52" fill="#4ade80" opacity="0.92"/>
+  <ellipse cx="256" cy="390" rx="164" ry="42" fill="#15803d" opacity="0.45"/>
+  <!-- 3D 行政鐘樓建築意象 -->
+  <rect x="136" y="246" width="240" height="122" rx="14" fill="#f8fafc"/>
+  <rect x="128" y="232" width="256" height="24" rx="8" fill="url(#roof)"/>
+  <!-- 鐘樓塔頂 -->
+  <rect x="216" y="168" width="80" height="68" rx="8" fill="#ea580c"/>
+  <polygon points="256,104 202,172 310,172" fill="#fb923c"/>
+  <circle cx="256" cy="202" r="18" fill="#fef08a"/>
+  <!-- 窗戶 -->
+  <g fill="#38bdf8">
+    <rect x="158" y="272" width="32" height="28" rx="5"/>
+    <rect x="204" y="272" width="32" height="28" rx="5"/>
+    <rect x="276" y="272" width="32" height="28" rx="5"/>
+    <rect x="322" y="272" width="32" height="28" rx="5"/>
+    <rect x="158" y="314" width="32" height="28" rx="5"/>
+    <rect x="322" y="314" width="32" height="28" rx="5"/>
+  </g>
+  <!-- 校門入口 -->
+  <rect x="228" y="308" width="56" height="60" rx="8" fill="#0284c7"/>
+  <!-- 語音通訊訊號波紋 -->
+  <path d="M180 112 A95 95 0 0 1 332 112" fill="none" stroke="#fde047" stroke-width="12" stroke-linecap="round"/>
+  <path d="M210 132 A60 60 0 0 1 302 132" fill="none" stroke="#7dd3fc" stroke-width="10" stroke-linecap="round"/>
+</svg>

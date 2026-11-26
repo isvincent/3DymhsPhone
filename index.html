@@ -2,7 +2,16 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="桃園市立楊梅高級中學語音電話分機 3D 互動微縮校園導覽，支援分機即時搜尋、總機訊號轉接動畫、RWD 跨裝置操作與 PWA 離線安裝。" />
+  <meta name="theme-color" content="#0284c7" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="楊梅高中分機" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
   <title>桃園市立楊梅高中 3D 虛擬校園電話分機導覽</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -29,6 +38,7 @@
     html, body {
       width: 100%;
       height: 100%;
+      height: 100dvh;
       overflow: hidden;
       font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
       background: linear-gradient(160deg, #dbeafe 0%, #eff6ff 45%, #fef3c7 100%);
@@ -51,14 +61,48 @@
     /* 左上角標題與搜尋面板 */
     .top-left-panel {
       position: fixed;
-      top: 16px;
-      left: 16px;
+      top: max(16px, env(safe-area-inset-top));
+      left: max(16px, env(safe-area-inset-left));
       z-index: 20;
       width: min(400px, calc(100vw - 32px));
       display: flex;
       flex-direction: column;
       gap: 10px;
       pointer-events: none;
+    }
+
+    .brand-toggle-btn {
+      display: none;
+      margin-left: auto;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #e2e8f0;
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-family: inherit;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .drawer-handle {
+      display: none;
+      width: 44px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.28);
+      margin: 8px auto 2px;
+      flex-shrink: 0;
+    }
+
+    .ctrl-btn.install-pwa {
+      display: none;
+      background: linear-gradient(135deg, #7c3aed, #4f46e5);
+      border-color: rgba(196, 181, 253, 0.45);
+    }
+
+    .ctrl-btn.install-pwa.visible {
+      display: inline-flex;
     }
 
     .brand-card {
@@ -608,31 +652,69 @@
       to { transform: rotate(360deg); }
     }
 
-    /* 手機版響應式微調 */
+    /* 平板與手機響應式 RWD 斷點 */
+    @media (max-width: 1024px) {
+      .top-left-panel {
+        width: min(360px, calc(100vw - 24px));
+      }
+      .info-drawer {
+        width: min(350px, calc(100vw - 24px));
+      }
+    }
+
     @media (max-width: 720px) {
       .top-left-panel {
-        top: 10px;
-        left: 10px;
-        width: calc(100vw - 20px);
+        top: max(10px, env(safe-area-inset-top));
+        left: max(10px, env(safe-area-inset-left));
+        right: max(10px, env(safe-area-inset-right));
+        width: auto;
+        gap: 8px;
       }
       .brand-card {
         padding: 10px 12px;
+        border-radius: 14px;
+      }
+      .brand-badge {
+        width: 32px;
+        height: 32px;
+        font-size: 16px;
+        border-radius: 10px;
       }
       .brand-title h1 {
-        font-size: 14.5px;
+        font-size: 14px;
+      }
+      .brand-title p {
+        font-size: 11px;
+      }
+      .brand-toggle-btn {
+        display: inline-flex;
+        align-items: center;
+      }
+      .brand-card.collapsed .main-phone-strip {
+        display: none;
       }
       .main-phone-strip {
         font-size: 11px;
         padding: 6px 8px;
+        margin-top: 8px;
+      }
+      .search-input {
+        padding: 10px 36px 10px 34px;
+        font-size: 13px;
+      }
+      .drawer-handle {
+        display: block;
       }
       .info-drawer {
         top: auto;
-        left: 10px;
-        right: 10px;
-        bottom: 74px;
+        left: max(10px, env(safe-area-inset-left));
+        right: max(10px, env(safe-area-inset-right));
+        bottom: calc(68px + env(safe-area-inset-bottom));
         width: auto;
-        height: 50vh;
-        transform: translateY(calc(100% + 90px));
+        height: 54dvh;
+        max-height: 460px;
+        border-radius: 20px;
+        transform: translateY(calc(100% + 100px));
       }
       .info-drawer.open {
         transform: translateY(0);
@@ -640,14 +722,48 @@
       .hint-pill {
         display: none;
       }
+      .signal-toast {
+        top: calc(118px + env(safe-area-inset-top));
+        max-width: calc(100vw - 24px);
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
       .bottom-controls {
-        bottom: 10px;
-        padding: 6px 10px;
+        bottom: max(10px, env(safe-area-inset-bottom));
+        padding: 6px 8px;
         gap: 6px;
+        width: calc(100vw - 20px);
+        border-radius: 18px;
       }
       .ctrl-btn {
-        padding: 8px 12px;
+        padding: 8px 11px;
         font-size: 12px;
+        min-height: 38px;
+        flex: 1 1 auto;
+        justify-content: center;
+      }
+    }
+
+    /* 手機橫向矮螢幕適配 */
+    @media (max-height: 500px) and (orientation: landscape) {
+      .brand-card .main-phone-strip,
+      .hint-pill {
+        display: none;
+      }
+      .top-left-panel {
+        width: 290px;
+      }
+      .info-drawer {
+        top: 10px;
+        right: 10px;
+        left: auto;
+        bottom: 62px;
+        width: 310px;
+        height: auto;
+        transform: translateX(calc(100% + 24px));
+      }
+      .info-drawer.open {
+        transform: translateX(0);
       }
     }
   </style>
@@ -675,13 +791,14 @@
 
   <!-- 左上角品牌與即時搜尋 -->
   <div class="top-left-panel">
-    <div class="brand-card">
+    <div id="brand-card" class="brand-card">
       <div class="brand-header">
         <div class="brand-badge">🏫</div>
         <div class="brand-title">
           <h1>楊梅高中 3D 電話分機校園</h1>
           <p>桃園市立楊梅高級中學・虛擬校園互動模型（115/09/07 版）</p>
         </div>
+        <button id="brand-toggle" class="brand-toggle-btn" aria-label="展開或收合總機資訊">總機 ▾</button>
       </div>
       <div class="main-phone-strip">
         總機代表號 <strong>03-4789618</strong> ｜ 二線 <strong>4780449</strong> ｜ 三線 <strong>4780740</strong>
@@ -709,6 +826,7 @@
 
   <!-- 右側建築分機詳細面板 -->
   <aside id="info-drawer" class="info-drawer" aria-live="polite">
+    <div class="drawer-handle" aria-hidden="true"></div>
     <div class="drawer-header">
       <div>
         <span id="drawer-tag" class="drawer-tag">校園建築</span>
@@ -725,6 +843,7 @@
     <button id="btn-reset-view" class="ctrl-btn primary">🔭 回到全景</button>
     <button id="btn-toggle-anim" class="ctrl-btn anim-playing">⏸ 暫停訊號動畫</button>
     <button id="btn-toggle-labels" class="ctrl-btn">🏷️ 隱藏地標牌</button>
+    <button id="btn-install-pwa" class="ctrl-btn install-pwa">📲 安裝 App</button>
   </div>
 
   <script type="module">
@@ -1169,8 +1288,18 @@
     scene.fog = new THREE.FogExp2(0xe6f3ff, 0.0082);
 
     const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.5, 220);
-    // 斜上方全景初始視角
-    const INITIAL_CAM_POS = new THREE.Vector3(31, 29, 38);
+    // 依螢幕比例自適應計算斜上方全景視角（RWD 手機直立自動調遠視距）
+    function getResponsivePanoramaPos() {
+      const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
+      if (aspect < 0.75) {
+        return new THREE.Vector3(56, 54, 70);
+      } else if (aspect < 1.05) {
+        return new THREE.Vector3(44, 40, 54);
+      }
+      return new THREE.Vector3(31, 29, 38);
+    }
+
+    const INITIAL_CAM_POS = getResponsivePanoramaPos();
     const INITIAL_TARGET = new THREE.Vector3(0, 1.0, 0.5);
     camera.position.copy(INITIAL_CAM_POS);
 
@@ -1191,7 +1320,7 @@
     controls.maxPolarAngle = Math.PI / 2 - 0.06;
     controls.minPolarAngle = 0.2;
     controls.minDistance = 9;
-    controls.maxDistance = 68;
+    controls.maxDistance = 115;
     controls.touches = {
       ONE: THREE.TOUCH.ROTATE,
       TWO: THREE.TOUCH.DOLLY_PAN
@@ -1930,7 +2059,7 @@
 
     function resetToPanorama() {
       selectedId = null;
-      flyCameraTo(INITIAL_CAM_POS, INITIAL_TARGET, 950);
+      flyCameraTo(getResponsivePanoramaPos(), INITIAL_TARGET, 950);
       signalRoutes.forEach((r) => {
         r.tubeMat.opacity = 0.32;
       });
@@ -2238,12 +2367,63 @@
       renderer.render(scene, camera);
     }
 
-    // 視窗大小自適應
+    // 手機版總機資訊收合切換（預設小螢幕收合以擴大 3D 視野）
+    const brandCard = document.getElementById('brand-card');
+    const brandToggle = document.getElementById('brand-toggle');
+    if (window.innerWidth <= 720) {
+      brandCard.classList.add('collapsed');
+    }
+    brandToggle.addEventListener('click', () => {
+      brandCard.dataset.userToggled = '1';
+      const isCollapsed = brandCard.classList.toggle('collapsed');
+      brandToggle.textContent = isCollapsed ? '總機 ▾' : '收合 ▴';
+    });
+
+    // 視窗大小與螢幕旋轉自適應（RWD）
     window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.aspect = window.innerWidth / Math.max(window.innerHeight, 1);
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
+      if (window.innerWidth <= 720 && !brandCard.dataset.userToggled) {
+        brandCard.classList.add('collapsed');
+        brandToggle.textContent = '總機 ▾';
+      }
+      if (!selectedId && !camAnim.active) {
+        camera.position.copy(getResponsivePanoramaPos());
+      }
     });
+
+    // PWA 安裝提示與 Service Worker 註冊
+    let deferredPrompt = null;
+    const btnInstallPwa = document.getElementById('btn-install-pwa');
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      btnInstallPwa.classList.add('visible');
+    });
+
+    btnInstallPwa.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') {
+        btnInstallPwa.classList.remove('visible');
+      }
+      deferredPrompt = null;
+    });
+
+    window.addEventListener('appinstalled', () => {
+      btnInstallPwa.classList.remove('visible');
+    });
+
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+          console.warn('Service Worker 註冊略過：', err);
+        });
+      });
+    }
 
     // 隱藏載入遮罩並啟動渲染
     animate();
