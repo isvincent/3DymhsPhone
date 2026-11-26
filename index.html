@@ -1,0 +1,2255 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>桃園市立楊梅高中 3D 虛擬校園電話分機導覽</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-glass: rgba(15, 23, 42, 0.78);
+      --bg-glass-light: rgba(255, 255, 255, 0.92);
+      --border-glass: rgba(255, 255, 255, 0.16);
+      --accent: #38bdf8;
+      --accent-warm: #f59e0b;
+      --text-main: #f8fafc;
+      --text-muted: #cbd5e1;
+      --shadow-lg: 0 20px 45px rgba(15, 23, 42, 0.32);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+      background: linear-gradient(160deg, #dbeafe 0%, #eff6ff 45%, #fef3c7 100%);
+      color: var(--text-main);
+      user-select: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+
+    /* 左上角標題與搜尋面板 */
+    .top-left-panel {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 20;
+      width: min(400px, calc(100vw - 32px));
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .brand-card {
+      pointer-events: auto;
+      background: var(--bg-glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-glass);
+      border-radius: 18px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .brand-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+      box-shadow: 0 6px 14px rgba(56, 189, 248, 0.35);
+    }
+
+    .brand-title h1 {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: #ffffff;
+      line-height: 1.25;
+    }
+
+    .brand-title p {
+      font-size: 12px;
+      color: #93c5fd;
+      margin-top: 2px;
+      font-weight: 500;
+    }
+
+    .main-phone-strip {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 12px;
+      line-height: 1.5;
+      color: #e2e8f0;
+    }
+
+    .main-phone-strip strong {
+      color: #fde047;
+      font-weight: 700;
+    }
+
+    /* 搜尋框 */
+    .search-box {
+      pointer-events: auto;
+      position: relative;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 11px 38px 11px 38px;
+      border-radius: 14px;
+      border: 1px solid var(--border-glass);
+      background: var(--bg-glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: #ffffff;
+      font-size: 13.5px;
+      font-family: inherit;
+      outline: none;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.22);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .search-input::placeholder {
+      color: #94a3b8;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 15px;
+      opacity: 0.8;
+      pointer-events: none;
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: rgba(255, 255, 255, 0.15);
+      border: none;
+      color: #fff;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+    }
+
+    .search-clear.visible {
+      display: flex;
+    }
+
+    .search-results {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      max-height: 270px;
+      overflow-y: auto;
+      background: rgba(15, 23, 42, 0.95);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 14px;
+      box-shadow: var(--shadow-lg);
+      display: none;
+      z-index: 40;
+    }
+
+    .search-results.open {
+      display: block;
+    }
+
+    .search-item {
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      transition: background 0.15s;
+    }
+
+    .search-item:last-child {
+      border-bottom: none;
+    }
+
+    .search-item:hover {
+      background: rgba(56, 189, 248, 0.18);
+    }
+
+    .search-item-main {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .search-item-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .search-item-sub {
+      font-size: 11px;
+      color: #94a3b8;
+    }
+
+    .search-item-ext {
+      font-size: 13px;
+      font-weight: 800;
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.15);
+      padding: 3px 8px;
+      border-radius: 8px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* 底部控制列 */
+    .bottom-controls {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: var(--bg-glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-glass);
+      box-shadow: var(--shadow-lg);
+      max-width: calc(100vw - 24px);
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .ctrl-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .ctrl-btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+      transform: translateY(-1px);
+    }
+
+    .ctrl-btn:active {
+      transform: translateY(0);
+    }
+
+    .ctrl-btn.primary {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      border-color: rgba(147, 197, 253, 0.4);
+    }
+
+    .ctrl-btn.primary:hover {
+      background: linear-gradient(135deg, #0369a1, #1d4ed8);
+    }
+
+    .ctrl-btn.anim-playing {
+      background: linear-gradient(135deg, #059669, #10b981);
+      border-color: rgba(167, 243, 208, 0.4);
+    }
+
+    .ctrl-btn.anim-paused {
+      background: linear-gradient(135deg, #d97706, #f59e0b);
+      border-color: rgba(253, 230, 138, 0.4);
+    }
+
+    .hint-pill {
+      position: fixed;
+      bottom: 78px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      background: rgba(15, 23, 42, 0.62);
+      backdrop-filter: blur(8px);
+      color: #e2e8f0;
+      font-size: 12px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      pointer-events: none;
+      white-space: nowrap;
+      transition: opacity 0.3s;
+    }
+
+    /* 右側詳細分機抽屜面板 */
+    .info-drawer {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      bottom: 84px;
+      width: min(390px, calc(100vw - 32px));
+      z-index: 25;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 20px;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transform: translateX(calc(100% + 28px));
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+    }
+
+    .info-drawer.open {
+      transform: translateX(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .drawer-header {
+      padding: 16px 18px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(30, 41, 59, 0.2));
+    }
+
+    .drawer-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.22);
+      color: #7dd3fc;
+      margin-bottom: 6px;
+    }
+
+    .drawer-title {
+      font-size: 18px;
+      font-weight: 900;
+      color: #ffffff;
+      line-height: 1.3;
+    }
+
+    .drawer-desc {
+      font-size: 12.5px;
+      color: #cbd5e1;
+      margin-top: 5px;
+      line-height: 1.5;
+    }
+
+    .close-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 16px;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s;
+    }
+
+    .close-btn:hover {
+      background: rgba(239, 68, 68, 0.4);
+    }
+
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      user-select: text;
+    }
+
+    .drawer-body::-webkit-scrollbar,
+    .search-results::-webkit-scrollbar {
+      width: 6px;
+    }
+    .drawer-body::-webkit-scrollbar-thumb,
+    .search-results::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 999px;
+    }
+
+    .dept-block {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .dept-head {
+      padding: 10px 12px;
+      background: rgba(255, 255, 255, 0.07);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .dept-name {
+      font-size: 14px;
+      font-weight: 800;
+      color: #fde047;
+    }
+
+    .dept-direct {
+      font-size: 11.5px;
+      color: #bae6fd;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ext-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .ext-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 13px;
+      transition: background 0.2s;
+    }
+
+    .ext-row:last-child {
+      border-bottom: none;
+    }
+
+    .ext-row.flash-highlight {
+      background: rgba(250, 204, 21, 0.26);
+    }
+
+    .ext-role {
+      color: #f1f5f9;
+      font-weight: 500;
+      flex: 1;
+      line-height: 1.35;
+    }
+
+    .ext-person {
+      color: #94a3b8;
+      font-size: 12px;
+      margin-left: 4px;
+    }
+
+    .ext-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .ext-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      font-weight: 800;
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.14);
+      padding: 3px 8px;
+      border-radius: 7px;
+      letter-spacing: 0.4px;
+    }
+
+    .ping-btn {
+      border: none;
+      background: rgba(245, 158, 11, 0.22);
+      color: #fcd34d;
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      transition: transform 0.15s, background 0.15s;
+    }
+
+    .ping-btn:hover {
+      background: rgba(245, 158, 11, 0.42);
+      transform: scale(1.08);
+    }
+
+    /* 撥號訊號提示 Toast */
+    .signal-toast {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-80px);
+      z-index: 35;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(250, 204, 21, 0.55);
+      color: #fef08a;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s;
+      opacity: 0;
+      white-space: nowrap;
+    }
+
+    .signal-toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    /* 載入遮罩 */
+    #loading-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: linear-gradient(150deg, #0f172a, #1e3a5f);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      transition: opacity 0.45s ease;
+    }
+
+    #loading-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .spinner {
+      width: 44px;
+      height: 44px;
+      border: 4px solid rgba(56, 189, 248, 0.25);
+      border-top-color: #38bdf8;
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* 手機版響應式微調 */
+    @media (max-width: 720px) {
+      .top-left-panel {
+        top: 10px;
+        left: 10px;
+        width: calc(100vw - 20px);
+      }
+      .brand-card {
+        padding: 10px 12px;
+      }
+      .brand-title h1 {
+        font-size: 14.5px;
+      }
+      .main-phone-strip {
+        font-size: 11px;
+        padding: 6px 8px;
+      }
+      .info-drawer {
+        top: auto;
+        left: 10px;
+        right: 10px;
+        bottom: 74px;
+        width: auto;
+        height: 50vh;
+        transform: translateY(calc(100% + 90px));
+      }
+      .info-drawer.open {
+        transform: translateY(0);
+      }
+      .hint-pill {
+        display: none;
+      }
+      .bottom-controls {
+        bottom: 10px;
+        padding: 6px 10px;
+        gap: 6px;
+      }
+      .ctrl-btn {
+        padding: 8px 12px;
+        font-size: 12px;
+      }
+    }
+  </style>
+
+  <!-- Three.js ES Modules 載入設定 -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.168.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.168.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="loading-overlay">
+    <div class="spinner"></div>
+    <div style="font-size: 15px; font-weight: 700; letter-spacing: 1px;">正在建構楊梅高中 3D 虛擬校園...</div>
+  </div>
+
+  <div id="canvas-container"></div>
+
+  <!-- 撥號訊號提示 -->
+  <div id="signal-toast" class="signal-toast">📡 總機轉接中...</div>
+
+  <!-- 左上角品牌與即時搜尋 -->
+  <div class="top-left-panel">
+    <div class="brand-card">
+      <div class="brand-header">
+        <div class="brand-badge">🏫</div>
+        <div class="brand-title">
+          <h1>楊梅高中 3D 電話分機校園</h1>
+          <p>桃園市立楊梅高級中學・虛擬校園互動模型（115/09/07 版）</p>
+        </div>
+      </div>
+      <div class="main-phone-strip">
+        總機代表號 <strong>03-4789618</strong> ｜ 二線 <strong>4780449</strong> ｜ 三線 <strong>4780740</strong>
+      </div>
+    </div>
+
+    <div class="search-box">
+      <span class="search-icon">🔍</span>
+      <input
+        id="search-input"
+        class="search-input"
+        type="text"
+        placeholder="搜尋處室、分機、姓名（例：1201、游泳池）"
+        autocomplete="off"
+      />
+      <button id="search-clear" class="search-clear" title="清除搜尋">✕</button>
+      <div id="search-results" class="search-results"></div>
+    </div>
+  </div>
+
+  <!-- 操作提示 -->
+  <div id="hint-pill" class="hint-pill">
+    🖱️ 拖曳旋轉・滾輪縮放・點選建築查看各處室分機（手機支援單指旋轉與雙指縮放）
+  </div>
+
+  <!-- 右側建築分機詳細面板 -->
+  <aside id="info-drawer" class="info-drawer" aria-live="polite">
+    <div class="drawer-header">
+      <div>
+        <span id="drawer-tag" class="drawer-tag">校園建築</span>
+        <h2 id="drawer-title" class="drawer-title">建築名稱</h2>
+        <p id="drawer-desc" class="drawer-desc">建築說明文字</p>
+      </div>
+      <button id="drawer-close" class="close-btn" title="關閉說明">✕</button>
+    </div>
+    <div id="drawer-body" class="drawer-body"></div>
+  </aside>
+
+  <!-- 底部互動控制列 -->
+  <div class="bottom-controls">
+    <button id="btn-reset-view" class="ctrl-btn primary">🔭 回到全景</button>
+    <button id="btn-toggle-anim" class="ctrl-btn anim-playing">⏸ 暫停訊號動畫</button>
+    <button id="btn-toggle-labels" class="ctrl-btn">🏷️ 隱藏地標牌</button>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================================
+    // 1. 桃園市立楊梅高級中學語音電話分機完整資料庫（115/09/07 版）
+    // =========================================================================
+    const CAMPUS_BUILDINGS = [
+      {
+        id: 'hub',
+        name: '總機通訊中樞・警衛室',
+        shortLabel: '總機・警衛室',
+        category: '通訊核心與協力組織',
+        color: 0x0284c7,
+        accent: 0x38bdf8,
+        pos: [0, 0, 12.5],
+        camOffset: [0, 8.5, 13.5],
+        desc: '校園語音總機交換中樞與校門警衛崗亭。所有外線來電皆由總機代表號 03-4789618 透過校園光纖分派至全校各處室與大樓分機。',
+        departments: [
+          {
+            name: '校園語音總機',
+            direct: '代表號 03-4789618',
+            fax: '二線 4780449 / 三線 4780740',
+            items: [
+              { role: '總機代表號', ext: '03-4789618', person: '總務處編製' },
+              { role: '總機二線', ext: '4780449', person: '' },
+              { role: '總機三線', ext: '4780740', person: '' }
+            ]
+          },
+          {
+            name: '協力組織',
+            items: [
+              { role: '警衛室', ext: '1110', person: '' },
+              { role: '聯合辦公室', ext: '1112', person: '' },
+              { role: '第一會議室', ext: '1113', person: '' },
+              { role: '交通安全教室', ext: '1114', person: '' },
+              { role: '第二會議室', ext: '1115', person: '' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'admin',
+        name: '行政大樓',
+        shortLabel: '行政大樓',
+        category: '校長室・人事・會計・總務・員生社',
+        color: 0xc2410c,
+        accent: 0xfb923c,
+        pos: [0, 0, 3.2],
+        camOffset: [9.5, 9.5, 11.5],
+        desc: '楊梅高中校務核心紅磚鐘樓建築，涵蓋校長室、人事室、會計室、總務處與員生社，統籌全校行政運作與總務庶務。',
+        departments: [
+          {
+            name: '校長室',
+            fax: '傳真 4856117',
+            items: [
+              { role: '校長', ext: '1101', person: '鍾校長' },
+              { role: '秘書', ext: '1102', person: '黃秘書' },
+              { role: '技工', ext: '1103', person: '劉小姐' },
+              { role: '校長宿舍', ext: '1104', person: '' }
+            ]
+          },
+          {
+            name: '人事室',
+            direct: '專線 4784103',
+            fax: '傳真 4755774',
+            items: [
+              { role: '主任', ext: '1121', person: '邱主任' },
+              { role: '組員', ext: '1122', person: '陳先生' }
+            ]
+          },
+          {
+            name: '會計室',
+            direct: '專線 4789683',
+            fax: '傳真 4782322',
+            items: [
+              { role: '主任', ext: '1131', person: '林主任' },
+              { role: '組員', ext: '1132', person: '張小姐' },
+              { role: '佐理員', ext: '1133', person: '陳小姐' }
+            ]
+          },
+          {
+            name: '總務處',
+            direct: '專線 4783349',
+            fax: '傳真 4780164',
+            items: [
+              { role: '主任', ext: '1401', person: '劉主任' },
+              { role: '文書組長', ext: '1411', person: '黃組長' },
+              { role: '臨時人員', ext: '1412', person: '廖小姐' },
+              { role: '出納組長', ext: '1421', person: '黃組長' },
+              { role: '庶務組長', ext: '1431', person: '劉組長' },
+              { role: '財管管理員', ext: '1432', person: '謝先生' },
+              { role: '採購幹事', ext: '1433', person: '張先生' },
+              { role: '學務創新人力', ext: '1434', person: '彭先生' },
+              { role: '臨時人員', ext: '1435', person: '宋先生' }
+            ]
+          },
+          {
+            name: '員生社',
+            direct: '專線 4750453',
+            items: [
+              { role: '員生社', ext: '1491', person: '林小姐' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'academic',
+        name: '教務處・啟明與蘊慧樓',
+        shortLabel: '教務處・蘊慧樓',
+        category: '教務行政・專任辦公室・專科教室',
+        color: 0x2563eb,
+        accent: 0x60a5fa,
+        pos: [-10.5, 0, 2.5],
+        camOffset: [-9.5, 9.5, 11.5],
+        desc: '匯集教務處各組、蘊慧樓專任教師辦公室、啟明樓校史室，以及電腦教室、語言、雙語與新興科技推廣等多元專科教室。',
+        departments: [
+          {
+            name: '教務處',
+            direct: '專線 4783574',
+            fax: '傳真 4882675',
+            items: [
+              { role: '主任', ext: '1201', person: '李主任' },
+              { role: '教學組長', ext: '1211', person: '邱組長' },
+              { role: '幹事', ext: '1212', person: '張小姐' },
+              { role: '印刷室', ext: '1213', person: '陳先生' },
+              { role: '註冊組長', ext: '1221', person: '賴組長' },
+              { role: '幹事', ext: '1222', person: '曾小姐' },
+              { role: '設備組長', ext: '1231', person: '鄭組長' },
+              { role: '助理員', ext: '1232', person: '謝小姐' },
+              { role: '書記', ext: '1233', person: '吳先生' },
+              { role: '數位前導助理', ext: '1234', person: '王小姐' },
+              { role: '實驗研究組長', ext: '1241', person: '邱組長' },
+              { role: '幹事', ext: '1242', person: '宋先生' },
+              { role: '均質化專案助理', ext: '1243', person: '' },
+              { role: '學期歷程檔案助理', ext: '1244', person: '楊小姐' },
+              { role: '試務組組長', ext: '1251', person: '蘇組長' },
+              { role: '幹事', ext: '1252', person: '蔡小姐' },
+              { role: '教務處分機', ext: '1261', person: '' },
+              { role: '英語教師', ext: '1262', person: '' },
+              { role: '雙語助理', ext: '1263', person: '葉先生' },
+              { role: '雙語教師', ext: '1264', person: '高老師' }
+            ]
+          },
+          {
+            name: '專任教師辦公室（蘊慧樓）',
+            items: [
+              { role: '蘊慧樓1樓專一辦公室', ext: '1271 / 1275', person: '' },
+              { role: '蘊慧樓2樓專二辦公室', ext: '1272', person: '' }
+            ]
+          },
+          {
+            name: '專科教室（啟明樓・蘊慧樓）',
+            items: [
+              { role: '啟明樓校史室', ext: '1284', person: '' },
+              { role: '語言教室', ext: '1285', person: '' },
+              { role: '蘊慧樓電腦機房', ext: '1286', person: '' },
+              { role: '電腦教室一', ext: '1287', person: '' },
+              { role: '視聽一教室', ext: '1288', person: '' },
+              { role: '電腦教室二', ext: '1289', person: '' },
+              { role: '美術教室', ext: '1291', person: '' },
+              { role: '科技應用教室', ext: '1292', person: '' },
+              { role: '新興科技推廣教室', ext: '1293', person: '' },
+              { role: '雙語教室', ext: '1294', person: '' },
+              { role: '電腦教室三', ext: '1295', person: '' },
+              { role: '探究與實作教室', ext: '1296', person: '' },
+              { role: '環境教育中心', ext: '1297', person: '' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'student_affairs',
+        name: '學務處・校安與運動館',
+        shortLabel: '學務・校安・泳池',
+        category: '學務處・校安中心・健康中心・體育場館',
+        color: 0x0d9488,
+        accent: 0x2dd4bf,
+        pos: [11.5, 0, -9.2],
+        camOffset: [11, 10, 12],
+        desc: '緊鄰校園田徑操場，包含學務處、校安中心、健康中心、游泳池、跆拳道館與禮堂準備室，守護學生健康、安全與社團體育活動。',
+        departments: [
+          {
+            name: '學務處',
+            direct: '專線 4758950',
+            fax: '傳真 4757034',
+            items: [
+              { role: '主任', ext: '1301', person: '呂主任' },
+              { role: '午餐秘書', ext: '1302', person: '李老師' },
+              { role: '學務創新人力', ext: '1303', person: '呂先生' },
+              { role: '訓育組長', ext: '1311', person: '簡組長' },
+              { role: '幹事', ext: '1312', person: '傅小姐' },
+              { role: '活動組長', ext: '1321', person: '魏組長' },
+              { role: '學務創新人力', ext: '1322', person: '林先生' },
+              { role: '禮堂準備室', ext: '1324', person: '' },
+              { role: '體育組長', ext: '1331', person: '廖組長' },
+              { role: '游泳池', ext: '1333', person: '陳先生' },
+              { role: '管理員', ext: '1334', person: '鍾小姐' },
+              { role: '跆拳道館', ext: '1335', person: '' },
+              { role: '衛生組長', ext: '1341', person: '詹組長' },
+              { role: '護理師（健康中心）', ext: '1342', person: '陳小姐' },
+              { role: '學務創新人力', ext: '1343', person: '張先生' },
+              { role: '健康中心', ext: '1119', person: '陳小姐' }
+            ]
+          },
+          {
+            name: '校安中心',
+            direct: '專線 4854998',
+            fax: '傳真 4780428',
+            items: [
+              { role: '學務創新人力', ext: '1351', person: '廖先生' },
+              { role: '生輔組長', ext: '1352', person: '張組長' },
+              { role: '學務創新人力', ext: '1353', person: '李先生' },
+              { role: '學務創新人力', ext: '1354', person: '陳先生' },
+              { role: '幹事', ext: '1355', person: '范小姐' },
+              { role: '學務創新人力', ext: '1356', person: '郭先生' },
+              { role: '學務創新人力', ext: '1357', person: '彭先生' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'yuezhi',
+        name: '悅知樓・自然實驗館',
+        shortLabel: '悅知樓・實驗室',
+        category: '高一高二導師室・自然科學實驗室',
+        color: 0xd97706,
+        accent: 0xfbbf24,
+        pos: [-9.2, 0, -6.8],
+        camOffset: [-10, 9.5, 10],
+        desc: '高一與高二導師辦公室所在地，並配置化學、物理、生物、基礎理化與地科等完善自然科學實驗室，屋頂設有科學觀測圓頂。',
+        departments: [
+          {
+            name: '悅知樓導師辦公室',
+            items: [
+              { role: '悅知樓1樓導師室（高一）', ext: '1361 / 1365', person: '' },
+              { role: '悅知樓2樓導師室（高一）', ext: '1366', person: '' },
+              { role: '悅知樓3樓導師室（高二）', ext: '1362 / 1364', person: '' }
+            ]
+          },
+          {
+            name: '自然科學實驗室',
+            items: [
+              { role: '化學實驗室', ext: '1373', person: '' },
+              { role: '基礎理化實驗室', ext: '1374', person: '' },
+              { role: '物理實驗室', ext: '1375', person: '' },
+              { role: '生物實驗室', ext: '1376', person: '' },
+              { role: '基礎生物實驗室', ext: '1378', person: '' },
+              { role: '地科實驗室', ext: '1379', person: '' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'rixin',
+        name: '日新樓',
+        shortLabel: '日新樓',
+        category: '高三導師室・專三/四辦公室・藝文專科教室',
+        color: 0x7c3aed,
+        accent: 0xa78bfa,
+        pos: [0.2, 0, -8.8],
+        camOffset: [7, 9.5, 11.5],
+        desc: '高三導師室、專三與專四教師辦公室進駐於此，並設有日新樓展演中心、英語情境教室、音樂、藝術生活與視覺藝術等專科空間。',
+        departments: [
+          {
+            name: '導師與專任辦公室',
+            items: [
+              { role: '日新樓1樓導師室（高三）', ext: '1363 / 1367', person: '' },
+              { role: '日新樓2樓專三辦公室', ext: '1273', person: '' },
+              { role: '日新樓3樓專四辦公室', ext: '1274', person: '' }
+            ]
+          },
+          {
+            name: '日新樓專科教室',
+            items: [
+              { role: '英語情境教室', ext: '1711', person: '' },
+              { role: '日新樓展演中心', ext: '1712', person: '' },
+              { role: '護理教室', ext: '1751', person: '' },
+              { role: '計概教室', ext: '1752', person: '' },
+              { role: '音樂教室', ext: '1761', person: '' },
+              { role: '藝術生活教室', ext: '1764', person: '' },
+              { role: '視覺藝術教室', ext: '1765', person: '' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'counseling',
+        name: '輔導室',
+        shortLabel: '輔導室',
+        category: '諮商輔導・特教・生涯資訊',
+        color: 0xe11d48,
+        accent: 0xfb7185,
+        pos: [10.2, 0, 8.8],
+        camOffset: [9.5, 8.5, 10.5],
+        desc: '坐落於校門東側暖色花園中的溫馨斜頂建築，提供專任輔導、特教支持、生涯資訊室、團體諮商室與學習中心等服務。',
+        departments: [
+          {
+            name: '輔導室',
+            direct: '專線 4758437',
+            items: [
+              { role: '輔導主任', ext: '1503', person: '林主任' },
+              { role: '專任輔導教師', ext: '1501', person: '金老師' },
+              { role: '專任輔導教師', ext: '1502', person: '陳老師' },
+              { role: '專任輔導教師', ext: '1504', person: '陳老師' },
+              { role: '專任輔導教師', ext: '1507', person: '吳老師' },
+              { role: '特教教師1', ext: '1505', person: '何老師' },
+              { role: '特教教師2', ext: '1506', person: '林老師' },
+              { role: '特教教師3', ext: '1511', person: '曾老師' },
+              { role: '生涯資訊室', ext: '1508', person: '' },
+              { role: '團體諮商室', ext: '1509', person: '' },
+              { role: '學習中心', ext: '1510', person: '' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'library',
+        name: '圖書館・喜閱學堂',
+        shortLabel: '圖書館',
+        category: '閱讀資源・喜閱學堂・演藝廳',
+        color: 0x059669,
+        accent: 0x34d399,
+        pos: [10.8, 0, 0.8],
+        camOffset: [10, 9, 10.5],
+        desc: '以展開書頁為意象的弧形屋頂現代圖書館，結合讀者服務、資訊媒體組、喜閱學堂與演藝廳，是校園知識與藝文交流殿堂。',
+        departments: [
+          {
+            name: '圖書館',
+            direct: '專線 4780586',
+            items: [
+              { role: '主任', ext: '1601', person: '施主任' },
+              { role: '讀者服務組長', ext: '1602', person: '何組長' },
+              { role: '資訊媒體組長', ext: '1603', person: '賴組長' },
+              { role: '幹事／讀者服務櫃台', ext: '1605', person: '呂小姐' },
+              { role: '喜閱學堂', ext: '1606', person: '' },
+              { role: '演藝廳', ext: '1607', person: '' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'internship',
+        name: '實習處・資訊電子工場',
+        shortLabel: '實習處',
+        category: '實習就業・資訊科・電子科',
+        color: 0x4f46e5,
+        accent: 0x818cf8,
+        pos: [-10.5, 0, 10.2],
+        camOffset: [-10, 9, 10.5],
+        desc: '採鋸齒狀採光屋頂的實作工場建築，設有實習處、實習就業組以及資訊科、電子科專業教學與技術支援團隊。',
+        departments: [
+          {
+            name: '實習處',
+            items: [
+              { role: '實習處主任', ext: '1701', person: '簡主任' },
+              { role: '實習就業組長', ext: '1702', person: '蔡組長' },
+              { role: '資訊科主任', ext: '1703', person: '廖主任' },
+              { role: '技佐', ext: '1704', person: '林先生' },
+              { role: '電子科主任', ext: '1705', person: '余主任' },
+              { role: '技士', ext: '1706', person: '卓小姐' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'yufeng',
+        name: '御風樓',
+        shortLabel: '御風樓',
+        category: '電腦教室四・樂活與社團教室',
+        color: 0x0891b2,
+        accent: 0x22d3ee,
+        pos: [-16.5, 0, -2.5],
+        camOffset: [-10.5, 9, 10],
+        desc: '以揚帆屋頂為特色的御風樓，規劃電腦教室四、綜合領域教室、樂活教室、御風 3-1 至 3-4 多元教室與社團教室 2。',
+        departments: [
+          {
+            name: '御風樓教室',
+            items: [
+              { role: '電腦教室四', ext: '2421', person: '' },
+              { role: '綜合領域教室', ext: '2422', person: '' },
+              { role: '樂活教室', ext: '2423', person: '' },
+              { role: '御風3-1', ext: '2431', person: '' },
+              { role: '御風3-2', ext: '2432', person: '' },
+              { role: '御風3-3', ext: '2433', person: '' },
+              { role: '御風3-4', ext: '2434', person: '' },
+              { role: '社團教室2', ext: '2435', person: '' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'lifetech',
+        name: '生科大樓',
+        shortLabel: '生科大樓',
+        category: '生活科技・烹飪家政・體育器材',
+        color: 0x65a30d,
+        accent: 0xa3e635,
+        pos: [17.0, 0, -2.2],
+        camOffset: [10.5, 9, 10],
+        desc: '結合自然採光天窗與木質格柵的生活科技大樓，設有生活科技教室、烹飪教室、家政教室以及鄰近操場的體育器材室。',
+        departments: [
+          {
+            name: '生科大樓教室',
+            items: [
+              { role: '體育器材室', ext: '1811', person: '' },
+              { role: '生活科技教室', ext: '1821', person: '' },
+              { role: '烹飪教室', ext: '1822', person: '' },
+              { role: '家政教室', ext: '1822', person: '' }
+            ]
+          }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. 初始化 Three.js 場景、相機、渲染器與柔和燈光
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+
+    // 建立柔和天空漸層背景紋理
+    function createSkyTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 2;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+      const grad = ctx.createLinearGradient(0, 0, 0, 512);
+      grad.addColorStop(0.0, '#7dd3fc');
+      grad.addColorStop(0.45, '#e0f2fe');
+      grad.addColorStop(0.75, '#fef3c7');
+      grad.addColorStop(1.0, '#fde68a');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 2, 512);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+    scene.background = createSkyTexture();
+    scene.fog = new THREE.FogExp2(0xe6f3ff, 0.0082);
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.5, 220);
+    // 斜上方全景初始視角
+    const INITIAL_CAM_POS = new THREE.Vector3(31, 29, 38);
+    const INITIAL_TARGET = new THREE.Vector3(0, 1.0, 0.5);
+    camera.position.copy(INITIAL_CAM_POS);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    container.appendChild(renderer.domElement);
+
+    // 鏡頭軌道控制（電腦滑鼠 + 手機單指旋轉與雙指縮放）
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.copy(INITIAL_TARGET);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.065;
+    controls.maxPolarAngle = Math.PI / 2 - 0.06;
+    controls.minPolarAngle = 0.2;
+    controls.minDistance = 9;
+    controls.maxDistance = 68;
+    controls.touches = {
+      ONE: THREE.TOUCH.ROTATE,
+      TWO: THREE.TOUCH.DOLLY_PAN
+    };
+
+    // 燈光設計：自然半球光 + 暖色主太陽光柔和陰影 + 冷色背補光
+    const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x86efac, 0.88);
+    hemiLight.position.set(0, 35, 0);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.9);
+    sunLight.position.set(24, 34, 22);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 2048;
+    sunLight.shadow.mapSize.height = 2048;
+    sunLight.shadow.camera.near = 6;
+    sunLight.shadow.camera.far = 95;
+    const d = 28;
+    sunLight.shadow.camera.left = -d;
+    sunLight.shadow.camera.right = d;
+    sunLight.shadow.camera.top = d;
+    sunLight.shadow.camera.bottom = -d;
+    sunLight.shadow.bias = -0.0005;
+    sunLight.shadow.radius = 3.2;
+    scene.add(sunLight);
+
+    const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.65);
+    rimLight.position.set(-25, 18, -20);
+    scene.add(rimLight);
+
+    // =========================================================================
+    // 3. 微縮世界校園基地台、跑道、道路與楊梅樹林
+    // =========================================================================
+    const campusRoot = new THREE.Group();
+    scene.add(campusRoot);
+
+    function createRoundedBox(w, h, depth, mat) {
+      const geo = new THREE.BoxGeometry(w, h, depth);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      return mesh;
+    }
+
+    // 多層次微縮模型展台底座
+    function buildDioramaBase() {
+      const baseGroup = new THREE.Group();
+
+      // 主草地層
+      const grassMat = new THREE.MeshStandardMaterial({ color: 0x74b868, roughness: 0.92, metalness: 0.02 });
+      const grass = new THREE.Mesh(new THREE.BoxGeometry(46, 1.2, 36), grassMat);
+      grass.position.y = -0.6;
+      grass.receiveShadow = true;
+      baseGroup.add(grass);
+
+      // 土壤切面層
+      const soilMat = new THREE.MeshStandardMaterial({ color: 0x8d6e53, roughness: 0.95 });
+      const soil = new THREE.Mesh(new THREE.BoxGeometry(45.2, 1.4, 35.2), soilMat);
+      soil.position.y = -1.9;
+      baseGroup.add(soil);
+
+      // 深藍灰建築模型底座
+      const plinthMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55, metalness: 0.2 });
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(47.2, 1.1, 37.2), plinthMat);
+      plinth.position.y = -3.15;
+      baseGroup.add(plinth);
+
+      // 校園人行步道（十字中軸 + 環狀廣場）
+      const roadMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.85 });
+      const mainRoad = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.06, 26), roadMat);
+      mainRoad.position.set(0, 0.03, 2);
+      mainRoad.receiveShadow = true;
+      baseGroup.add(mainRoad);
+
+      const crossRoad = new THREE.Mesh(new THREE.BoxGeometry(36, 0.06, 2.6), roadMat);
+      crossRoad.position.set(0, 0.03, 2.5);
+      crossRoad.receiveShadow = true;
+      baseGroup.add(crossRoad);
+
+      // 中央總機圓形廣場
+      const plazaMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.8 });
+      const plaza = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.4, 0.08, 36), plazaMat);
+      plaza.position.set(0, 0.04, 12.5);
+      plaza.receiveShadow = true;
+      baseGroup.add(plaza);
+
+      // 操場紅土 PU 跑道（校園北側）
+      const trackGroup = new THREE.Group();
+      trackGroup.position.set(0, 0.05, -14.2);
+      const trackOuter = new THREE.Mesh(
+        new THREE.BoxGeometry(19, 0.06, 5.2),
+        new THREE.MeshStandardMaterial({ color: 0xd96b52, roughness: 0.88 })
+      );
+      trackOuter.receiveShadow = true;
+      trackGroup.add(trackOuter);
+
+      const trackInner = new THREE.Mesh(
+        new THREE.BoxGeometry(15.2, 0.075, 3.0),
+        new THREE.MeshStandardMaterial({ color: 0x4ea854, roughness: 0.92 })
+      );
+      trackInner.receiveShadow = true;
+      trackGroup.add(trackInner);
+
+      // 跑道白色標線
+      const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const line1 = new THREE.Mesh(new THREE.BoxGeometry(15.6, 0.085, 0.08), lineMat);
+      line1.position.z = 1.65;
+      const line2 = line1.clone();
+      line2.position.z = -1.65;
+      trackGroup.add(line1, line2);
+      baseGroup.add(trackGroup);
+
+      // 校門大道南側石磚入口
+      const gatePlaza = new THREE.Mesh(
+        new THREE.BoxGeometry(9.5, 0.07, 4.5),
+        new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.82 })
+      );
+      gatePlaza.position.set(0, 0.035, 16.0);
+      gatePlaza.receiveShadow = true;
+      baseGroup.add(gatePlaza);
+
+      campusRoot.add(baseGroup);
+    }
+
+    // 楊梅樹與低多邊形綠植
+    function buildCampusTrees() {
+      const treePositions = [
+        [-19, 13], [-16, 14], [-18, 5], [-20, -10], [-15, -12],
+        [18, 13], [16, 14.5], [19, 5], [19.5, -12], [15, -14.5],
+        [-5.2, 8.2], [5.2, 8.2], [-5.2, -2.5], [5.2, -2.5],
+        [-15.5, 5.8], [15.5, 5.2], [6.0, 12.2], [-6.0, 12.2],
+        [-13.5, -13.5], [6.5, -13.5]
+      ];
+      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x7c4a2d, roughness: 0.9 });
+      const foliageColors = [0x2f855a, 0x38a169, 0x48bb78, 0x68d391];
+      const berryMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.4 });
+
+      treePositions.forEach(([x, z], idx) => {
+        const tree = new THREE.Group();
+        const scale = 0.82 + (idx % 4) * 0.14;
+
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 1.1, 7), trunkMat);
+        trunk.position.y = 0.55;
+        trunk.castShadow = true;
+        tree.add(trunk);
+
+        const crownMat = new THREE.MeshStandardMaterial({
+          color: foliageColors[idx % foliageColors.length],
+          roughness: 0.82
+        });
+        const c1 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.85, 0), crownMat);
+        c1.position.y = 1.45;
+        c1.castShadow = true;
+        tree.add(c1);
+
+        const c2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.6, 0), crownMat);
+        c2.position.set(0.35, 1.9, 0.2);
+        c2.castShadow = true;
+        tree.add(c2);
+
+        // 點綴幾顆可愛的紅楊梅果實
+        if (idx % 2 === 0) {
+          for (let b = 0; b < 3; b++) {
+            const berry = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 6), berryMat);
+            const a = b * 2.1 + idx;
+            berry.position.set(Math.cos(a) * 0.72, 1.45 + (b - 1) * 0.22, Math.sin(a) * 0.72);
+            tree.add(berry);
+          }
+        }
+
+        tree.position.set(x, 0, z);
+        tree.scale.setScalar(scale);
+        campusRoot.add(tree);
+      });
+    }
+
+    // 繪製 3D 建築窗戶陣列輔助函式
+    function addWindowGrid(parent, w, h, d, rows, cols, yStart, zSign = 1) {
+      const winMat = new THREE.MeshStandardMaterial({
+        color: 0xbae6fd,
+        emissive: 0x0c4a6e,
+        emissiveIntensity: 0.22,
+        roughness: 0.2,
+        metalness: 0.45
+      });
+      const winW = (w * 0.78) / cols;
+      const winH = (h * 0.58) / rows;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const x = -w * 0.39 + winW * (c + 0.5);
+          const y = yStart + r * (h / rows);
+          const pane = new THREE.Mesh(new THREE.BoxGeometry(winW * 0.68, winH * 0.65, 0.08), winMat);
+          pane.position.set(x, y, zSign * (d / 2 + 0.02));
+          parent.add(pane);
+        }
+      }
+    }
+
+    // =========================================================================
+    // 4. 建置 11 座各具建築特色的楊梅高中 3D 地標建築
+    // =========================================================================
+    const interactiveMeshes = [];
+    const buildingMap = new Map();
+    const labelSprites = [];
+    let hubRadarRing1 = null;
+    let hubRadarRing2 = null;
+    let hubCoreOrb = null;
+
+    // 高解析度 3D 懸浮地標標籤
+    function createLabelSprite(text, accentHex) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+
+      const r = 34;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+      ctx.beginPath();
+      ctx.roundRect(14, 22, 484, 84, r);
+      ctx.fill();
+
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = '#' + accentHex.toString(16).padStart(6, '0');
+      ctx.stroke();
+
+      // 左側色點
+      ctx.fillStyle = '#' + accentHex.toString(16).padStart(6, '0');
+      ctx.beginPath();
+      ctx.arc(54, 64, 13, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 38px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 272, 66);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(5.4, 1.35, 1);
+      sprite.renderOrder = 10;
+      return sprite;
+    }
+
+    function buildCampusBuildings() {
+      const whiteWall = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.72 });
+      const warmWall = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.78 });
+      const concreteMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.85 });
+
+      CAMPUS_BUILDINGS.forEach((b) => {
+        const group = new THREE.Group();
+        group.position.set(b.pos[0], b.pos[1], b.pos[2]);
+        group.userData.buildingId = b.id;
+
+        const mainMat = new THREE.MeshStandardMaterial({ color: b.color, roughness: 0.62, metalness: 0.08 });
+        const accentMat = new THREE.MeshStandardMaterial({ color: b.accent, roughness: 0.45, metalness: 0.2 });
+
+        let roofHeight = 3.8;
+
+        if (b.id === 'hub') {
+          // 總機通訊中樞塔 + 楊梅高中校門 + 警衛室
+          const towerBase = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.5, 1.2, 8), concreteMat);
+          towerBase.position.y = 0.6;
+          towerBase.castShadow = true;
+          group.add(towerBase);
+
+          const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.45, 3.8, 12), mainMat);
+          mast.position.y = 2.8;
+          mast.castShadow = true;
+          group.add(mast);
+
+          // 旋轉雷達雙環（核心動畫元素）
+          hubRadarRing1 = new THREE.Mesh(
+            new THREE.TorusGeometry(1.15, 0.08, 10, 32),
+            new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.8 })
+          );
+          hubRadarRing1.position.y = 4.2;
+          hubRadarRing1.rotation.x = Math.PI / 2.6;
+          group.add(hubRadarRing1);
+
+          hubRadarRing2 = new THREE.Mesh(
+            new THREE.TorusGeometry(0.75, 0.07, 10, 28),
+            new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xeab308, emissiveIntensity: 0.85 })
+          );
+          hubRadarRing2.position.y = 4.2;
+          hubRadarRing2.rotation.y = Math.PI / 3;
+          group.add(hubRadarRing2);
+
+          hubCoreOrb = new THREE.Mesh(
+            new THREE.SphereGeometry(0.45, 20, 20),
+            new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0x38bdf8, emissiveIntensity: 1.2, roughness: 0.1 })
+          );
+          hubCoreOrb.position.y = 4.2;
+          group.add(hubCoreOrb);
+
+          // 校門左右紅磚柱與橫樑
+          const pillarMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.7 });
+          [-2.8, 2.8].forEach((px) => {
+            const p = createRoundedBox(0.7, 2.5, 0.7, pillarMat);
+            p.position.set(px, 1.25, 2.6);
+            group.add(p);
+          });
+          const arch = createRoundedBox(6.6, 0.55, 0.85, mainMat);
+          arch.position.set(0, 2.65, 2.6);
+          group.add(arch);
+
+          // 警衛室小崗亭
+          const guardHouse = createRoundedBox(1.8, 1.5, 1.5, whiteWall);
+          guardHouse.position.set(-2.6, 0.75, 0.8);
+          group.add(guardHouse);
+          const guardRoof = createRoundedBox(2.2, 0.25, 1.9, accentMat);
+          guardRoof.position.set(-2.6, 1.62, 0.8);
+          group.add(guardRoof);
+
+          roofHeight = 5.4;
+        } else if (b.id === 'admin') {
+          // 行政大樓：氣派紅磚主體 + 中央鐘樓
+          const body = createRoundedBox(7.2, 3.4, 3.6, whiteWall);
+          body.position.y = 1.7;
+          group.add(body);
+
+          const trim = createRoundedBox(7.5, 0.45, 3.9, mainMat);
+          trim.position.y = 3.55;
+          group.add(trim);
+
+          const clockTower = createRoundedBox(2.0, 2.0, 2.0, mainMat);
+          clockTower.position.y = 4.65;
+          group.add(clockTower);
+
+          const clockRoof = new THREE.Mesh(new THREE.ConeGeometry(1.6, 1.35, 4), accentMat);
+          clockRoof.position.y = 6.3;
+          clockRoof.rotation.y = Math.PI / 4;
+          clockRoof.castShadow = true;
+          group.add(clockRoof);
+
+          // 鐘面
+          const clockFace = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.42, 0.42, 0.08, 20),
+            new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfef08a, emissiveIntensity: 0.4 })
+          );
+          clockFace.rotation.x = Math.PI / 2;
+          clockFace.position.set(0, 4.75, 1.02);
+          group.add(clockFace);
+
+          addWindowGrid(group, 6.8, 2.8, 3.6, 3, 6, 0.85, 1);
+          addWindowGrid(group, 6.8, 2.8, 3.6, 3, 6, 0.85, -1);
+          roofHeight = 6.8;
+        } else if (b.id === 'academic') {
+          // 教務處・啟明與蘊慧樓：長翼現代教學樓 + 頂樓數位天窗
+          const wing1 = createRoundedBox(6.8, 3.3, 3.1, whiteWall);
+          wing1.position.y = 1.65;
+          group.add(wing1);
+
+          const topBand = createRoundedBox(7.1, 0.42, 3.4, mainMat);
+          topBand.position.y = 3.45;
+          group.add(topBand);
+
+          const skylight = createRoundedBox(3.4, 0.7, 1.5, accentMat);
+          skylight.position.set(0, 3.95, 0);
+          group.add(skylight);
+
+          addWindowGrid(group, 6.4, 2.6, 3.1, 3, 5, 0.8, 1);
+          addWindowGrid(group, 6.4, 2.6, 3.1, 3, 5, 0.8, -1);
+          roofHeight = 4.6;
+        } else if (b.id === 'student_affairs') {
+          // 學務處・校安與運動健康館：弧頂體育館 + 藍色室外泳池
+          const gymBody = createRoundedBox(5.6, 2.5, 4.0, whiteWall);
+          gymBody.position.set(-0.6, 1.25, 0);
+          group.add(gymBody);
+
+          const archRoof = new THREE.Mesh(
+            new THREE.CylinderGeometry(2.15, 2.15, 5.8, 18, 1, false, 0, Math.PI),
+            mainMat
+          );
+          archRoof.rotation.z = Math.PI / 2;
+          archRoof.position.set(-0.6, 2.45, 0);
+          archRoof.castShadow = true;
+          group.add(archRoof);
+
+          // 附設游泳池
+          const poolDeck = createRoundedBox(3.2, 0.35, 3.6, concreteMat);
+          poolDeck.position.set(3.5, 0.18, 0.2);
+          group.add(poolDeck);
+
+          const poolWater = new THREE.Mesh(
+            new THREE.BoxGeometry(2.5, 0.4, 2.9),
+            new THREE.MeshStandardMaterial({
+              color: 0x38bdf8,
+              emissive: 0x0284c7,
+              emissiveIntensity: 0.35,
+              roughness: 0.12,
+              metalness: 0.3
+            })
+          );
+          poolWater.position.set(3.5, 0.2, 0.2);
+          group.add(poolWater);
+
+          addWindowGrid(group, 4.8, 1.8, 4.0, 2, 4, 0.8, 1);
+          roofHeight = 4.8;
+        } else if (b.id === 'yuezhi') {
+          // 悅知樓・自然實驗館：四層溫暖鵝黃教學樓 + 天文實驗圓頂
+          const body = createRoundedBox(6.2, 3.9, 3.2, warmWall);
+          body.position.y = 1.95;
+          group.add(body);
+
+          const roof = createRoundedBox(6.5, 0.38, 3.5, mainMat);
+          roof.position.y = 4.05;
+          group.add(roof);
+
+          const domeBase = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.2, 0.6, 16), concreteMat);
+          domeBase.position.set(1.4, 4.45, 0);
+          group.add(domeBase);
+
+          const dome = new THREE.Mesh(
+            new THREE.SphereGeometry(1.1, 18, 14, 0, Math.PI * 2, 0, Math.PI / 2),
+            accentMat
+          );
+          dome.position.set(1.4, 4.75, 0);
+          dome.castShadow = true;
+          group.add(dome);
+
+          addWindowGrid(group, 5.8, 3.2, 3.2, 3, 5, 0.9, 1);
+          addWindowGrid(group, 5.8, 3.2, 3.2, 3, 5, 0.9, -1);
+          roofHeight = 5.9;
+        } else if (b.id === 'rixin') {
+          // 日新樓：L 型藝文教學樓 + 展演玻璃廳
+          const mainWing = createRoundedBox(6.6, 3.5, 3.0, whiteWall);
+          mainWing.position.y = 1.75;
+          group.add(mainWing);
+
+          const stageBox = createRoundedBox(2.6, 2.4, 2.6, accentMat);
+          stageBox.position.set(2.8, 1.2, 1.8);
+          group.add(stageBox);
+
+          const roofBar = createRoundedBox(6.9, 0.4, 3.3, mainMat);
+          roofBar.position.y = 3.65;
+          group.add(roofBar);
+
+          addWindowGrid(group, 6.2, 2.8, 3.0, 3, 5, 0.85, 1);
+          addWindowGrid(group, 6.2, 2.8, 3.0, 3, 5, 0.85, -1);
+          roofHeight = 4.6;
+        } else if (b.id === 'counseling') {
+          // 輔導室：溫馨斜屋頂木質風格小屋
+          const body = createRoundedBox(4.8, 2.4, 3.4, warmWall);
+          body.position.y = 1.2;
+          group.add(body);
+
+          const roof = new THREE.Mesh(new THREE.ConeGeometry(3.6, 1.8, 4), mainMat);
+          roof.position.y = 3.25;
+          roof.rotation.y = Math.PI / 4;
+          roof.scale.set(1.1, 1, 0.85);
+          roof.castShadow = true;
+          group.add(roof);
+
+          addWindowGrid(group, 4.2, 1.7, 3.4, 2, 3, 0.8, 1);
+          roofHeight = 4.5;
+        } else if (b.id === 'library') {
+          // 圖書館：展開書頁造型雙翼弧頂 + 落地玻璃
+          const body = createRoundedBox(5.6, 3.0, 4.2, whiteWall);
+          body.position.y = 1.5;
+          group.add(body);
+
+          const wingL = createRoundedBox(3.2, 0.32, 4.6, mainMat);
+          wingL.position.set(-1.4, 3.35, 0);
+          wingL.rotation.z = 0.22;
+          group.add(wingL);
+
+          const wingR = createRoundedBox(3.2, 0.32, 4.6, accentMat);
+          wingR.position.set(1.4, 3.35, 0);
+          wingR.rotation.z = -0.22;
+          group.add(wingR);
+
+          addWindowGrid(group, 5.0, 2.4, 4.2, 2, 4, 0.9, 1);
+          addWindowGrid(group, 5.0, 2.4, 4.2, 2, 4, 0.9, -1);
+          roofHeight = 4.5;
+        } else if (b.id === 'internship') {
+          // 實習處：鋸齒狀工業採光屋頂
+          const body = createRoundedBox(6.0, 2.7, 4.0, whiteWall);
+          body.position.y = 1.35;
+          group.add(body);
+
+          for (let i = -1; i <= 1; i++) {
+            const saw = new THREE.Mesh(new THREE.ConeGeometry(1.3, 1.1, 3), i === 0 ? accentMat : mainMat);
+            saw.position.set(i * 1.85, 3.2, 0);
+            saw.rotation.y = Math.PI / 6;
+            saw.scale.set(1.0, 1.0, 2.0);
+            saw.castShadow = true;
+            group.add(saw);
+          }
+
+          addWindowGrid(group, 5.4, 2.0, 4.0, 2, 4, 0.85, 1);
+          roofHeight = 4.4;
+        } else if (b.id === 'yufeng') {
+          // 御風樓：風帆造型斜頂
+          const body = createRoundedBox(4.8, 3.2, 3.8, whiteWall);
+          body.position.y = 1.6;
+          group.add(body);
+
+          const sailRoof = createRoundedBox(5.3, 0.35, 4.3, mainMat);
+          sailRoof.position.y = 3.55;
+          sailRoof.rotation.z = 0.16;
+          group.add(sailRoof);
+
+          const fin = createRoundedBox(0.35, 1.4, 3.2, accentMat);
+          fin.position.set(-2.1, 4.1, 0);
+          group.add(fin);
+
+          addWindowGrid(group, 4.2, 2.5, 3.8, 3, 3, 0.85, 1);
+          roofHeight = 5.0;
+        } else if (b.id === 'lifetech') {
+          // 生科大樓：溫室天窗 + 綠意陽台
+          const body = createRoundedBox(4.8, 2.9, 3.8, warmWall);
+          body.position.y = 1.45;
+          group.add(body);
+
+          const roof = createRoundedBox(5.1, 0.32, 4.1, mainMat);
+          roof.position.y = 3.05;
+          group.add(roof);
+
+          const greenhouse = new THREE.Mesh(
+            new THREE.BoxGeometry(2.6, 0.9, 2.2),
+            new THREE.MeshStandardMaterial({
+              color: 0xd9f99d,
+              transparent: true,
+              opacity: 0.78,
+              roughness: 0.2
+            })
+          );
+          greenhouse.position.y = 3.65;
+          group.add(greenhouse);
+
+          addWindowGrid(group, 4.2, 2.2, 3.8, 2, 3, 0.85, 1);
+          roofHeight = 4.6;
+        }
+
+        // 地面選取高亮光環（預設隱藏）
+        const ringGeo = new THREE.RingGeometry(3.4, 4.0, 36);
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: b.accent,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0
+        });
+        const selectRing = new THREE.Mesh(ringGeo, ringMat);
+        selectRing.rotation.x = -Math.PI / 2;
+        selectRing.position.y = 0.11;
+        group.add(selectRing);
+
+        // 懸浮地標標籤
+        const label = createLabelSprite(b.shortLabel, b.accent);
+        label.position.set(0, roofHeight + 1.15, 0);
+        label.userData.buildingId = b.id;
+        group.add(label);
+        labelSprites.push(label);
+
+        // 標記所有子網格以支援精準 Raycaster 點擊
+        const meshes = [];
+        group.traverse((child) => {
+          if (child.isMesh && child !== selectRing) {
+            child.userData.buildingId = b.id;
+            // 複製材質以便獨立控制高亮發光
+            child.material = child.material.clone();
+            child.userData.baseEmissiveIntensity = child.material.emissiveIntensity || 0;
+            child.userData.baseEmissive = child.material.emissive ? child.material.emissive.clone() : new THREE.Color(0x000000);
+            meshes.push(child);
+            interactiveMeshes.push(child);
+          }
+        });
+        interactiveMeshes.push(label);
+
+        buildingMap.set(b.id, {
+          data: b,
+          group,
+          meshes,
+          selectRing,
+          roofTop: new THREE.Vector3(b.pos[0], roofHeight, b.pos[2])
+        });
+
+        campusRoot.add(group);
+      });
+    }
+
+    // =========================================================================
+    // 5. 核心主題 3D 動畫：總機語音訊號路由光纜與發光脈衝流
+    // =========================================================================
+    const signalRoutes = [];
+    const burstPulses = [];
+    const rippleRings = [];
+
+    function buildSignalNetwork() {
+      const hubTop = buildingMap.get('hub').roofTop.clone();
+      hubTop.y = 4.2;
+
+      CAMPUS_BUILDINGS.forEach((b, idx) => {
+        if (b.id === 'hub') return;
+        const target = buildingMap.get(b.id).roofTop.clone();
+        const mid = hubTop.clone().lerp(target, 0.5);
+        mid.y = Math.max(hubTop.y, target.y) + 3.2 + (idx % 3) * 0.7;
+
+        const curve = new THREE.CatmullRomCurve3([hubTop, mid, target]);
+        const tubeGeo = new THREE.TubeGeometry(curve, 32, 0.045, 6, false);
+        const tubeMat = new THREE.MeshBasicMaterial({
+          color: b.accent,
+          transparent: true,
+          opacity: 0.32
+        });
+        const tubeMesh = new THREE.Mesh(tubeGeo, tubeMat);
+        campusRoot.add(tubeMesh);
+
+        // 常駐循環訊號封包光球
+        const packet = new THREE.Mesh(
+          new THREE.SphereGeometry(0.24, 12, 12),
+          new THREE.MeshBasicMaterial({ color: 0xfef08a })
+        );
+        const halo = new THREE.Mesh(
+          new THREE.SphereGeometry(0.42, 12, 12),
+          new THREE.MeshBasicMaterial({ color: b.accent, transparent: true, opacity: 0.42 })
+        );
+        packet.add(halo);
+        campusRoot.add(packet);
+
+        signalRoutes.push({
+          id: b.id,
+          curve,
+          tubeMat,
+          packet,
+          t: (idx * 0.13) % 1,
+          speed: 0.19 + (idx % 3) * 0.035,
+          targetPos: target,
+          accent: b.accent
+        });
+      });
+    }
+
+    // 觸發一次抵達波紋
+    function spawnRipple(pos, colorHex) {
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.25, 0.42, 24),
+        new THREE.MeshBasicMaterial({
+          color: colorHex,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.9
+        })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(pos.x, pos.y + 0.15, pos.z);
+      campusRoot.add(ring);
+      rippleRings.push({ mesh: ring, age: 0 });
+    }
+
+    // 撥號模擬：從總機發射一束金色高速訊號光球直達指定建築
+    function triggerDialSignal(buildingId, labelText) {
+      const route = signalRoutes.find((r) => r.id === buildingId);
+      if (route) {
+        const orb = new THREE.Mesh(
+          new THREE.SphereGeometry(0.38, 16, 16),
+          new THREE.MeshBasicMaterial({ color: 0xfde047 })
+        );
+        const glow = new THREE.Mesh(
+          new THREE.SphereGeometry(0.7, 16, 16),
+          new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.48 })
+        );
+        orb.add(glow);
+        campusRoot.add(orb);
+        burstPulses.push({ mesh: orb, curve: route.curve, t: 0, targetPos: route.targetPos, accent: 0xfde047 });
+      } else {
+        spawnRipple(buildingMap.get('hub').roofTop, 0xfde047);
+      }
+
+      const toast = document.getElementById('signal-toast');
+      toast.textContent = `📡 總機轉接中：${labelText}`;
+      toast.classList.add('show');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => toast.classList.remove('show'), 2600);
+    }
+
+    buildDioramaBase();
+    buildCampusTrees();
+    buildCampusBuildings();
+    buildSignalNetwork();
+
+    // =========================================================================
+    // 6. 鏡頭平滑過渡動畫、物件高亮與互動點選邏輯
+    // =========================================================================
+    let selectedId = null;
+    let isAnimating = true;
+    let showLabels = true;
+
+    const camAnim = {
+      active: false,
+      startTime: 0,
+      duration: 900,
+      fromPos: new THREE.Vector3(),
+      toPos: new THREE.Vector3(),
+      fromTarget: new THREE.Vector3(),
+      toTarget: new THREE.Vector3()
+    };
+
+    function flyCameraTo(targetPos, targetLookAt, duration = 900) {
+      camAnim.active = true;
+      camAnim.startTime = performance.now();
+      camAnim.duration = duration;
+      camAnim.fromPos.copy(camera.position);
+      camAnim.toPos.copy(targetPos);
+      camAnim.fromTarget.copy(controls.target);
+      camAnim.toTarget.copy(targetLookAt);
+    }
+
+    function selectBuilding(id, highlightExt = null) {
+      selectedId = id;
+      const entry = buildingMap.get(id);
+      if (!entry) return;
+
+      const b = entry.data;
+      const focusTarget = new THREE.Vector3(b.pos[0], 2.0, b.pos[2]);
+      const destCam = new THREE.Vector3(
+        b.pos[0] + b.camOffset[0],
+        b.pos[1] + b.camOffset[1],
+        b.pos[2] + b.camOffset[2]
+      );
+      flyCameraTo(destCam, focusTarget, 920);
+
+      // 高亮對應光纖線路並送出訊號
+      signalRoutes.forEach((r) => {
+        r.tubeMat.opacity = r.id === id ? 0.92 : 0.22;
+      });
+      if (id !== 'hub') {
+        triggerDialSignal(id, b.name);
+      }
+
+      renderDrawer(b, highlightExt);
+    }
+
+    function resetToPanorama() {
+      selectedId = null;
+      flyCameraTo(INITIAL_CAM_POS, INITIAL_TARGET, 950);
+      signalRoutes.forEach((r) => {
+        r.tubeMat.opacity = 0.32;
+      });
+      document.getElementById('info-drawer').classList.remove('open');
+    }
+
+    // 渲染右側分機說明面板
+    function renderDrawer(building, highlightExt = null) {
+      document.getElementById('drawer-tag').textContent = building.category;
+      document.getElementById('drawer-title').textContent = building.name;
+      document.getElementById('drawer-desc').textContent = building.desc;
+
+      const body = document.getElementById('drawer-body');
+      body.innerHTML = '';
+
+      let targetRow = null;
+
+      building.departments.forEach((dept) => {
+        const block = document.createElement('div');
+        block.className = 'dept-block';
+
+        const metaHtml = [dept.direct, dept.fax].filter(Boolean).map((m) => `<span>${m}</span>`).join('');
+        block.innerHTML = `
+          <div class="dept-head">
+            <span class="dept-name">${dept.name}</span>
+            ${metaHtml ? `<div class="dept-direct">${metaHtml}</div>` : ''}
+          </div>
+        `;
+
+        const list = document.createElement('div');
+        list.className = 'ext-list';
+
+        dept.items.forEach((item) => {
+          const row = document.createElement('div');
+          row.className = 'ext-row';
+          if (highlightExt && item.ext.includes(highlightExt)) {
+            row.classList.add('flash-highlight');
+            targetRow = row;
+          }
+
+          row.innerHTML = `
+            <div class="ext-role">
+              ${item.role}
+              ${item.person ? `<span class="ext-person">${item.person}</span>` : ''}
+            </div>
+            <div class="ext-actions">
+              <span class="ext-num">${item.ext}</span>
+              <button class="ping-btn" title="模擬總機轉接此分機">📞</button>
+            </div>
+          `;
+
+          row.querySelector('.ping-btn').addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            triggerDialSignal(building.id, `${dept.name} ${item.role}（分機 ${item.ext}）`);
+          });
+
+          list.appendChild(row);
+        });
+
+        block.appendChild(list);
+        body.appendChild(block);
+      });
+
+      document.getElementById('info-drawer').classList.add('open');
+
+      if (targetRow) {
+        setTimeout(() => {
+          targetRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 220);
+      }
+    }
+
+    // 滑鼠與觸控點擊偵測（區分拖曳與輕觸）
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+      camAnim.active = false; // 使用者手動操作立即接管鏡頭
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (dist > 7) return; // 拖曳旋轉不觸發點選
+
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(interactiveMeshes, false);
+      if (hits.length > 0) {
+        const hitId = hits[0].object.userData.buildingId;
+        if (hitId) selectBuilding(hitId);
+      }
+    });
+
+    // 滑鼠游標懸停提示
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      if (e.buttons > 0) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(interactiveMeshes, false);
+      renderer.domElement.style.cursor = hits.length > 0 ? 'pointer' : 'grab';
+    });
+
+    // =========================================================================
+    // 7. 即時搜尋與控制列事件綁定
+    // =========================================================================
+    const flatSearchIndex = [];
+    CAMPUS_BUILDINGS.forEach((b) => {
+      b.departments.forEach((d) => {
+        d.items.forEach((item) => {
+          flatSearchIndex.push({
+            buildingId: b.id,
+            buildingName: b.shortLabel,
+            deptName: d.name,
+            role: item.role,
+            person: item.person,
+            ext: item.ext,
+            searchText: `${b.name} ${d.name} ${item.role} ${item.person} ${item.ext} ${d.direct || ''} ${d.fax || ''}`.toLowerCase()
+          });
+        });
+      });
+    });
+
+    const searchInput = document.getElementById('search-input');
+    const searchClear = document.getElementById('search-clear');
+    const searchResults = document.getElementById('search-results');
+
+    function updateSearch() {
+      const q = searchInput.value.trim().toLowerCase();
+      searchClear.classList.toggle('visible', q.length > 0);
+      if (!q) {
+        searchResults.classList.remove('open');
+        searchResults.innerHTML = '';
+        return;
+      }
+
+      const matches = flatSearchIndex.filter((entry) => entry.searchText.includes(q)).slice(0, 18);
+      if (matches.length === 0) {
+        searchResults.innerHTML = `<div class="search-item"><span class="search-item-sub">找不到符合「${searchInput.value.trim()}」的分機或處室</span></div>`;
+      } else {
+        searchResults.innerHTML = matches
+          .map(
+            (m, i) => `
+          <div class="search-item" data-idx="${i}">
+            <div class="search-item-main">
+              <span class="search-item-title">${m.role} ${m.person ? '・' + m.person : ''}</span>
+              <span class="search-item-sub">${m.deptName}（${m.buildingName}）</span>
+            </div>
+            <span class="search-item-ext">${m.ext}</span>
+          </div>
+        `
+          )
+          .join('');
+
+        searchResults.querySelectorAll('.search-item').forEach((el, i) => {
+          el.addEventListener('click', () => {
+            const m = matches[i];
+            selectBuilding(m.buildingId, m.ext);
+            searchResults.classList.remove('open');
+          });
+        });
+      }
+      searchResults.classList.add('open');
+    }
+
+    searchInput.addEventListener('input', updateSearch);
+    searchClear.addEventListener('click', () => {
+      searchInput.value = '';
+      updateSearch();
+      searchInput.focus();
+    });
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.search-box')) {
+        searchResults.classList.remove('open');
+      }
+    });
+
+    document.getElementById('btn-reset-view').addEventListener('click', resetToPanorama);
+    document.getElementById('drawer-close').addEventListener('click', () => {
+      document.getElementById('info-drawer').classList.remove('open');
+    });
+
+    const btnToggleAnim = document.getElementById('btn-toggle-anim');
+    btnToggleAnim.addEventListener('click', () => {
+      isAnimating = !isAnimating;
+      if (isAnimating) {
+        btnToggleAnim.textContent = '⏸ 暫停訊號動畫';
+        btnToggleAnim.classList.remove('anim-paused');
+        btnToggleAnim.classList.add('anim-playing');
+      } else {
+        btnToggleAnim.textContent = '▶ 播放訊號動畫';
+        btnToggleAnim.classList.remove('anim-playing');
+        btnToggleAnim.classList.add('anim-paused');
+      }
+    });
+
+    const btnToggleLabels = document.getElementById('btn-toggle-labels');
+    btnToggleLabels.addEventListener('click', () => {
+      showLabels = !showLabels;
+      labelSprites.forEach((s) => (s.visible = showLabels));
+      btnToggleLabels.textContent = showLabels ? '🏷️ 隱藏地標牌' : '🏷️ 顯示地標牌';
+    });
+
+    // =========================================================================
+    // 8. 主動畫渲染迴圈
+    // =========================================================================
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.getElapsedTime();
+
+      // 鏡頭平順緩動過渡
+      if (camAnim.active) {
+        const raw = (performance.now() - camAnim.startTime) / camAnim.duration;
+        const t = Math.min(raw, 1);
+        const ease = 1 - Math.pow(1 - t, 3);
+        camera.position.lerpVectors(camAnim.fromPos, camAnim.toPos, ease);
+        controls.target.lerpVectors(camAnim.fromTarget, camAnim.toTarget, ease);
+        if (t >= 1) camAnim.active = false;
+      }
+
+      // 主題 3D 動畫：總機通訊塔雷達旋轉 + 語音訊號光束傳遞
+      if (isAnimating) {
+        if (hubRadarRing1 && hubRadarRing2 && hubCoreOrb) {
+          hubRadarRing1.rotation.z += dt * 1.15;
+          hubRadarRing2.rotation.x += dt * 1.55;
+          hubRadarRing2.rotation.y += dt * 0.9;
+          const pulseScale = 1 + Math.sin(elapsed * 3.8) * 0.1;
+          hubCoreOrb.scale.setScalar(pulseScale);
+        }
+
+        // 常駐語音訊號封包沿光纖傳遞
+        signalRoutes.forEach((route) => {
+          const boost = selectedId === route.id ? 1.85 : 1.0;
+          route.t += dt * route.speed * boost;
+          if (route.t >= 1) {
+            route.t = 0;
+            spawnRipple(route.targetPos, route.accent);
+          }
+          route.curve.getPointAt(route.t, route.packet.position);
+        });
+
+        // 撥號觸發的高速金色訊號脈衝
+        for (let i = burstPulses.length - 1; i >= 0; i--) {
+          const bp = burstPulses[i];
+          bp.t += dt * 0.95;
+          if (bp.t >= 1) {
+            spawnRipple(bp.targetPos, bp.accent);
+            campusRoot.remove(bp.mesh);
+            burstPulses.splice(i, 1);
+          } else {
+            bp.curve.getPointAt(bp.t, bp.mesh.position);
+          }
+        }
+
+        // 抵達波紋擴散
+        for (let i = rippleRings.length - 1; i >= 0; i--) {
+          const r = rippleRings[i];
+          r.age += dt;
+          const p = r.age / 0.85;
+          if (p >= 1) {
+            campusRoot.remove(r.mesh);
+            r.mesh.geometry.dispose();
+            r.mesh.material.dispose();
+            rippleRings.splice(i, 1);
+          } else {
+            r.mesh.scale.setScalar(1 + p * 3.6);
+            r.mesh.material.opacity = (1 - p) * 0.85;
+          }
+        }
+      }
+
+      // 選中建築柔和呼吸高亮與地面光環
+      buildingMap.forEach((entry, id) => {
+        const isSel = id === selectedId;
+        const glowPulse = isSel ? 0.24 + Math.sin(elapsed * 4.2) * 0.12 : 0;
+
+        entry.meshes.forEach((m) => {
+          if (isSel) {
+            m.material.emissive.setHex(entry.data.accent);
+            m.material.emissiveIntensity = Math.max(m.userData.baseEmissiveIntensity, glowPulse);
+          } else {
+            m.material.emissive.copy(m.userData.baseEmissive);
+            m.material.emissiveIntensity = m.userData.baseEmissiveIntensity;
+          }
+        });
+
+        if (isSel) {
+          entry.selectRing.material.opacity = 0.65 + Math.sin(elapsed * 4.5) * 0.25;
+          entry.selectRing.scale.setScalar(1 + Math.sin(elapsed * 3.2) * 0.06);
+        } else {
+          entry.selectRing.material.opacity = 0;
+        }
+      });
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    // 視窗大小自適應
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // 隱藏載入遮罩並啟動渲染
+    animate();
+    requestAnimationFrame(() => {
+      document.getElementById('loading-overlay').classList.add('hidden');
+    });
+  </script>
+</body>
+</html>
